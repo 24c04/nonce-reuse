@@ -13,6 +13,13 @@ let s2 =h"afb9df81fdebda5e6bc1410ebf9c892f98fb97197900b374df1b74856b5d6add"
 
 let div a b =Z.(erem(a*invert(erem b n)n)n)
 
+let sign z d k =
+  match Curve.mul k Curve.g with
+  |Some(x,_)->
+    let r =Z.erem x n in
+    (r,div Z.(z+r*d)k)
+  |None->failwith"k is zero"
+
 let () =
  let k =div(Z.sub z1 z2)(Z.sub s1 s2) in
   let d =div Z.((s1*k)-z1)r in
@@ -20,6 +27,10 @@ let () =
   |Some(x,y) when Z.equal x pub_x&&Z.equal y pub_y->
     Printf.printf"nonce        %s\n"(Z.format"%064x"k);
     Printf.printf"private key  %s\n"(Z.format"%064x"d);
-    print_endline"matches public key"
+    print_endline"matches public key";
+    let same(z,s)=
+      let r',s'=sign z d k in
+      Z.equal r r'&&Z.equal s s' in
+    Printf.printf"signing matches: %b\n"(List.for_all same[z1,s1;z2,s2])
   |_->
     print_endline"no match";exit 1
